@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1b4332" />
+  <title>Kur'an-ı Kerim ve Türkçe Meali</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4efe6;
+      color: #1f2421;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: #1b4332;
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      z-index: 10;
+    }
+    .title-area { font-weight: 700; font-size: 16px; }
+    .surah-badge { font-size: 13px; color: #d8f3dc; margin-top: 2px; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    button {
+      background: #2d6a4f;
+      color: #fff;
+      border: 1px solid #52b788;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { background: #40916c; }
+    .page-indicator {
+      background: #081c15;
+      padding: 6px 12px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #b7e4c7;
+      cursor: pointer;
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      overflow: hidden;
+    }
+    @media (max-width: 768px) {
+      main { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+    .panel {
+      background: #fffdf9;
+      border: 2px solid #d4c5a9;
+      border-radius: 12px;
+      padding: 16px;
+      overflow-y: auto;
+      box-shadow: inset 0 0 12px rgba(212, 197, 169, 0.3);
+    }
+    .panel-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: #2d6a4f;
+      border-bottom: 1px solid #e6dcc8;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .arabic-container {
+      direction: rtl;
+      text-align: justify;
+      line-height: 2.3;
+      font-family: 'Amiri Quran', serif;
+      font-size: 30px;
+    }
+    .ayah-span {
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+    .ayah-span:hover { background: #e9f5db; }
+    .ayah-span.active {
+      background: #fefae0;
+      outline: 2px solid #d4a373;
+      color: #1b4332;
+    }
+    .ayah-num {
+      display: inline-block;
+      font-size: 20px;
+      color: #b07d3b;
+      margin: 0 6px;
+    }
+    .meal-item {
+      padding: 10px;
+      border-bottom: 1px solid #f0e8d8;
+      font-size: 18px;
+      line-height: 1.6;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    .meal-item.active {
+      background: #fefae0;
+      border-left: 4px solid #2d6a4f;
+    }
+    .meal-num {
+      font-weight: 700;
+      color: #2d6a4f;
+      margin-right: 6px;
+    }
+    footer {
+      background: #1b4332;
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .status-text { font-size: 13px; color: #d8f3dc; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="title-area">Kur'an-ı Kerim</div>
+    <div class="surah-badge" id="surahInfo">Yükleniyor...</div>
+  </div>
+  <div class="controls">
+    <button onclick="changeFont(-2)">A-</button>
+    <button onclick="changeFont(2)">A+</button>
+    <div class="page-indicator" onclick="askPage()" id="pageDisplay">Sayfa 1 / ١</div>
+  </div>
+</header>
+
+<main>
+  <div class="panel" id="arabicPanel">
+    <div class="panel-header">
+      <span>ARAPÇA MUSHAF (Okumak için ayete dokunun)</span>
+      <span id="arabicPageTop">١</span>
+    </div>
+    <div class="arabic-container" id="arabicContent">Sayfa yükleniyor...</div>
+  </div>
+
+  <div class="panel" id="mealPanel">
+    <div class="panel-header">
+      <span>TÜRKÇE MEALİ (Diyanet)</span>
+      <span id="normalPageTop">Sayfa 1</span>
+    </div>
+    <div id="mealContent">Meal yükleniyor...</div>
+  </div>
+</main>
+
+<footer>
+  <button onclick="prevPage()">◀ Önceki Sayfa</button>
+  <div class="status-text" id="audioStatus">Dinlemek için bir ayete dokunun</div>
+  <button onclick="nextPage()">Sonraki Sayfa ▶</button>
+</footer>
+
+<audio id="quranAudio"></audio>
+
+<script>
+  let currentPage = parseInt(localStorage.getItem('kuran_son_sayfa')) || 1;
+  let arabicSize = parseInt(localStorage.getItem('kuran_yazi_boyutu')) || 32;
+  let mealSize = parseInt(localStorage.getItem('kuran_meal_boyutu')) || 18;
+  const audioEl = document.getElementById('quranAudio');
+
+  function toArabicDigits(num) {
+    const arabicDigits = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+    return num.toString().replace(/\d/g, d => arabicDigits[d]);
+  }
+
+  function applyFontSizes() {
+    document.getElementById('arabicContent').style.fontSize = arabicSize + 'px';
+    document.querySelectorAll('.meal-item').forEach(el => el.style.fontSize = mealSize + 'px');
+  }
+
+  function changeFont(delta) {
+    arabicSize = Math.min(54, Math.max(22, arabicSize + delta));
+    mealSize = Math.min(30, Math.max(14, mealSize + (delta > 0 ? 1 : -1)));
+    localStorage.setItem('kuran_yazi_boyutu', arabicSize);
+    localStorage.setItem('kuran_meal_boyutu', mealSize);
+    applyFontSizes();
+  }
+
+  async function loadPage(page) {
+    if (page < 1) page = 1;
+    if (page > 604) page = 604;
+    currentPage = page;
+    localStorage.setItem('kuran_son_sayfa', currentPage);
+
+    const arPage = toArabicDigits(currentPage);
+    document.getElementById('pageDisplay').innerText = `Sayfa ${currentPage} / ${arPage}`;
+    document.getElementById('arabicPageTop').innerText = `Sayfa ${arPage}`;
+    document.getElementById('normalPageTop').innerText = `Sayfa ${currentPage}`;
+    document.getElementById('arabicContent').innerText = 'Yükleniyor...';
+    document.getElementById('mealContent').innerText = 'Yükleniyor...';
+
+    try {
+      const [arRes, trRes] = await Promise.all([
+        fetch(`https://alquran.cloud{page}/quran-uthmani`),
+        fetch(`https://alquran.cloud{page}/tr.diyanet`)
+      ]);
+      const arData = await arRes.json();
+      const trData = await trRes.json();
+
+      const ayahsAr = arData.data.ayahs;
+      const ayahsTr = trData.data.ayahs;
+
+      const surahNames = [...new Set(ayahsAr.map(a => a.surah.englishName))].join(' - ');
+      const juzNo = ayahsAr[0].juz;
+      document.getElementById('surahInfo').innerText = `${surahNames} | Cüz: ${juzNo} (${toArabicDigits(juzNo)})`;
+
+      let arHtml = '';
+      let trHtml = '';
+
+      ayahsAr.forEach((ayah, index) => {
+        const mealText = ayahsTr[index] ? ayahsTr[index].text : '';
+        const arAyahNo = toArabicDigits(ayah.numberInSurah);
+
+        arHtml += `<span class="ayah-span" id="ar-${ayah.number}" onclick="playAyah(${ayah.number}, '${ayah.surah.englishName} ${ayah.numberInSurah}. Ayet')">${ayah.text}<span class="ayah-num">﴿${arAyahNo}﴾</span></span> `;
+        trHtml += `<div class="meal-item" id="tr-${ayah.number}" onclick="playAyah(${ayah.number}, '${ayah.surah.englishName} ${ayah.numberInSurah}. Ayet')"><span class="meal-num">[${ayah.numberInSurah}]</span> ${mealText}</div>`;
+      });
+
+      document.getElementById('arabicContent').innerHTML = arHtml;
+      document.getElementById('mealContent').innerHTML = trHtml;
+      applyFontSizes();
+      document.getElementById('arabicPanel').scrollTop = 0;
+      document.getElementById('mealPanel').scrollTop = 0;
+    } catch (e) {
+      document.getElementById('arabicContent').innerText = 'İnternet bağlantısını kontrol edip tekrar deneyin.';
+    }
+  }
+
+  function playAyah(globalAyahNumber, label) {
+    document.querySelectorAll('.active').forEach(el => el.classList.remove('active'));
+    const arEl = document.getElementById('ar-' + globalAyahNumber);
+    const trEl = document.getElementById('tr-' + globalAyahNumber);
+    if (arEl) arEl.classList.add('active');
+    if (trEl) {
+      trEl.classList.add('active');
+      trEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    document.getElementById('audioStatus').innerText = `Okunuyor: ${label}`;
+    audioEl.src = `https://islamic.network{globalAyahNumber}.mp3`;
+    audioEl.play();
+  }
+
+  audioEl.onended = () => {
+    document.getElementById('audioStatus').innerText = 'Okuma tamamlandı';
+  };
+
+  function prevPage() { if (currentPage > 1) loadPage(currentPage - 1); }
+  function nextPage() { if (currentPage < 604) loadPage(currentPage + 1); }
+  function askPage() {
+    const p = prompt('Gitmek istediğiniz sayfa numarasını girin (1 - 604):', currentPage);
+    if (p && !isNaN(p)) loadPage(parseInt(p));
+  }
+
+  loadPage(currentPage);
+</script>
+</body>
+</html>
