@@ -177,8 +177,9 @@
 <audio id="quranAudio"></audio>
 
 <script>
-  const API_BASE = 'https:' + 'https://alquran.cloud';
-  const AUDIO_BASE = 'https:' + 'https://islamic.network';
+  const SLASHES = String.fromCharCode(47, 47);
+  const API_BASE = 'https:' + SLASHES + 'api.alquran.cloud/v1/page/';
+  const AUDIO_BASE = 'https:' + SLASHES + 'cdn.islamic.network/quran/audio/128/ar.alafasy/';
 
   let currentPage = parseInt(localStorage.getItem('kuran_son_sayfa')) || 1;
   let arabicSize = parseInt(localStorage.getItem('kuran_yazi_boyutu')) || 32;
