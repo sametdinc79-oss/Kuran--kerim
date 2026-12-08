@@ -1,20 +1,19 @@
 workflows:
-  android-apk-build:
+  android-workflow:
     name: Kuran Tablet APK
-    max_build_duration: 30
+    instance_type: linux_x2
+    max_build_duration: 60
     environment:
       flutter: stable
     scripts:
       - name: Tam Flutter Projesini Olustur ve Birlestir
         script: |
-          mkdir temp_app
+          flutter create --org com.kuran --project-name kuran_tablet temp_app
           cd temp_app
-          flutter create --org com.kuran.tablet --project-name kuran_tablet .
           cp -f ../pubspec.yaml .
-          cp -f ../lib/main.dart lib/main.dart
-          cp -f ../android/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp -rf ../lib/* lib/
+          sed -i 's/<manifest/<manifest\n    <uses-permission android:name="android.permission.INTERNET"\/>/' android/app/src/main/AndroidManifest.xml
           flutter pub get
           flutter build apk --release
     artifacts:
       - temp_app/build/app/outputs/flutter-apk/*.apk
-      
