@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#1b4332" />
   <title>Kur'an-ı Kerim ve Türkçe Meali</title>
+  <link rel="preconnect" href="https://googleapis.com">
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -86,8 +87,8 @@
       direction: rtl;
       text-align: justify;
       line-height: 2.3;
-      font-family: 'Amiri Quran', serif;
-      font-size: 30px;
+      font-family: 'Amiri Quran', 'Scheherazade New', serif;
+      font-size: 32px;
     }
     .ayah-span {
       cursor: pointer;
@@ -140,7 +141,7 @@
 <header>
   <div>
     <div class="title-area">Kur'an-ı Kerim</div>
-    <div class="surah-badge" id="surahInfo">Yükleniyor...</div>
+    <div class="surah-badge" id="surahInfo">Hazırlanıyor...</div>
   </div>
   <div class="controls">
     <button onclick="changeFont(-2)">A-</button>
@@ -176,6 +177,9 @@
 <audio id="quranAudio"></audio>
 
 <script>
+  const API_BASE = 'https:' + 'https://alquran.cloud';
+  const AUDIO_BASE = 'https:' + 'https://islamic.network';
+
   let currentPage = parseInt(localStorage.getItem('kuran_son_sayfa')) || 1;
   let arabicSize = parseInt(localStorage.getItem('kuran_yazi_boyutu')) || 32;
   let mealSize = parseInt(localStorage.getItem('kuran_meal_boyutu')) || 18;
@@ -214,8 +218,8 @@
 
     try {
       const [arRes, trRes] = await Promise.all([
-        fetch(`https://alquran.cloud{page}/quran-uthmani`),
-        fetch(`https://alquran.cloud{page}/tr.diyanet`)
+        fetch(API_BASE + page + '/quran-uthmani'),
+        fetch(API_BASE + page + '/tr.diyanet')
       ]);
       const arData = await arRes.json();
       const trData = await trRes.json();
@@ -244,7 +248,7 @@
       document.getElementById('arabicPanel').scrollTop = 0;
       document.getElementById('mealPanel').scrollTop = 0;
     } catch (e) {
-      document.getElementById('arabicContent').innerText = 'İnternet bağlantısını kontrol edip tekrar deneyin.';
+      document.getElementById('arabicContent').innerText = 'Bağlantı hatası: ' + e.message;
     }
   }
 
@@ -259,7 +263,7 @@
     }
 
     document.getElementById('audioStatus').innerText = `Okunuyor: ${label}`;
-    audioEl.src = `https://islamic.network{globalAyahNumber}.mp3`;
+    audioEl.src = AUDIO_BASE + globalAyahNumber + '.mp3';
     audioEl.play();
   }
 
